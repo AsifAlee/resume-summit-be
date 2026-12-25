@@ -14,7 +14,6 @@ app.use(
     origin: process.env.CLIENT_URL || "http://localhost:5173",
   })
 );
-app.use(express.json());
 
 // Basic routes
 app.get("/", (_req, res) => {
@@ -34,7 +33,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 // Resource routes
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", express.json(), authRoutes);
 app.use("/api/resumes", resumeRoutes);
 
 // Error handling middleware

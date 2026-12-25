@@ -1,85 +1,30 @@
 import mongoose from "mongoose";
 
-const experienceSchema = new mongoose.Schema(
-  {
-    company: { type: String, trim: true, default: "" },
-    position: { type: String, trim: true, default: "" },
-    location: { type: String, trim: true, default: "" },
-    startDate: { type: String, trim: true, default: "" },
-    endDate: { type: String, trim: true, default: "" },
-    current: { type: Boolean, default: false },
-    description: { type: String, trim: true, default: "" },
-    highlights: [{ type: String, trim: true }],
-  },
-  { _id: false }
-);
+const { Mixed, ObjectId } = mongoose.Schema.Types;
 
-const educationSchema = new mongoose.Schema(
-  {
-    institution: { type: String, trim: true, default: "" },
-    degree: { type: String, trim: true, default: "" },
-    fieldOfStudy: { type: String, trim: true, default: "" },
-    startDate: { type: String, trim: true, default: "" },
-    endDate: { type: String, trim: true, default: "" },
-    gpa: { type: String, trim: true, default: "" },
-    description: { type: String, trim: true, default: "" },
-  },
-  { _id: false }
-);
-
-const projectSchema = new mongoose.Schema(
-  {
-    name: { type: String, trim: true, default: "" },
-    description: { type: String, trim: true, default: "" },
-    url: { type: String, trim: true, default: "" },
-    technologies: [{ type: String, trim: true }],
-  },
-  { _id: false }
-);
-
-const certificationSchema = new mongoose.Schema(
-  {
-    name: { type: String, trim: true, default: "" },
-    issuer: { type: String, trim: true, default: "" },
-    date: { type: String, trim: true, default: "" },
-    url: { type: String, trim: true, default: "" },
-  },
-  { _id: false }
-);
-
+/**
+ * One resume, as the frontend edits it. `data` (the sections) and `design`
+ * (template, accent, text size) are stored exactly as sent, so a new field in
+ * the editor is saved without a change here.
+ */
 const resumeSchema = new mongoose.Schema(
   {
-    title: {
-      type: String,
-      required: [true, "Resume title is required"],
-      trim: true,
-      default: "Untitled Resume",
-    },
-    template: {
-      type: String,
-      trim: true,
-      default: "modern",
-    },
-    personalInfo: {
-      fullName: { type: String, trim: true, default: "" },
-      email: { type: String, trim: true, default: "" },
-      phone: { type: String, trim: true, default: "" },
-      location: { type: String, trim: true, default: "" },
-      website: { type: String, trim: true, default: "" },
-      linkedin: { type: String, trim: true, default: "" },
-      github: { type: String, trim: true, default: "" },
-      summary: { type: String, trim: true, default: "" },
-    },
-    experience: [experienceSchema],
-    education: [educationSchema],
-    skills: [{ type: String, trim: true }],
-    projects: [projectSchema],
-    certifications: [certificationSchema],
+    user: { type: ObjectId, ref: "User", required: true },
+    // Made by the frontend, like "res_1a2b3c4d". Unique within an account.
+    clientId: { type: String, required: true },
+    name: { type: String, required: true },
+    data: { type: Mixed, required: true },
+    design: { type: Mixed, required: true },
+    // Goes up by one on every save, so a save based on an old copy is noticed.
+    rev: { type: Number, required: true, default: 1 },
+    createdAt: { type: Date, required: true },
+    updatedAt: { type: Date, required: true },
   },
-  {
-    timestamps: true,
-  }
+  // Keep empty objects: without this, Mongoose drops them.
+  { minimize: false }
 );
+
+resumeSchema.index({ user: 1, clientId: 1 }, { unique: true });
 
 const Resume = mongoose.model("Resume", resumeSchema);
 
