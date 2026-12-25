@@ -12,8 +12,10 @@ const PORT = process.env.PORT || 5002;
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
-  })
+  }),
 );
+
+console.log("the client url is:", process.env.CLIENT_URL);
 
 // Basic routes
 app.get("/", (_req, res) => {
