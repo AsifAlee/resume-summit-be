@@ -1,6 +1,7 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
+import { getClientUrl } from "./config/client.js";
 import { connectDB } from "./config/db.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -9,13 +10,11 @@ import resumeRoutes from "./routes/resumeRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 5002;
 
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-  }),
-);
+const CLIENT_URL = getClientUrl();
 
-console.log("the client url is:", process.env.CLIENT_URL);
+app.use(cors({ origin: CLIENT_URL }));
+
+console.log("the client url is:", CLIENT_URL);
 
 // Basic routes
 app.get("/", (_req, res) => {

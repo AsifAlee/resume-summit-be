@@ -22,6 +22,13 @@ const userSchema = new mongoose.Schema(
       minlength: [6, "Password must be at least 6 characters"],
       select: false,
     },
+    // Tokens issued before this moment no longer work.
+    passwordChangedAt: { type: Date },
+    // The latest reset link: a hash of its token, when it stops working, and
+    // when it was asked for. See utils/passwordReset.js.
+    resetTokenHash: { type: String, select: false },
+    resetExpiresAt: { type: Date, select: false },
+    resetRequestedAt: { type: Date, select: false },
   },
   {
     timestamps: true,
