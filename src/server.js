@@ -12,6 +12,9 @@ const PORT = process.env.PORT || 5002;
 
 const CLIENT_URL = getClientUrl();
 
+// The host's proxy passes on the visitor's address, which the sign-in limit uses.
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
+
 app.use(cors({ origin: CLIENT_URL }));
 
 console.log("the client url is:", CLIENT_URL);

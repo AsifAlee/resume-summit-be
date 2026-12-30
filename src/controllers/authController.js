@@ -1,3 +1,4 @@
+import { clearSignInLimit } from "../middleware/signInLimiter.js";
 import User from "../models/User.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { canSendEmail } from "../utils/email.js";
@@ -10,6 +11,9 @@ import {
   RESET_MINUTES,
   sendResetEmail,
 } from "../utils/passwordReset.js";
+
+/** True for text that isn't empty. JSON can also hold objects, lists and numbers. */
+const isText = (value) => typeof value === "string" && value !== "";
 
 const formatUserResponse = (user) => ({
   id: user._id,
@@ -25,7 +29,7 @@ const formatUserResponse = (user) => ({
 export const register = asyncHandler(async (req, res) => {
   const { name, email, password } = req.body;
 
-  if (!name || !email || !password) {
+  if (!isText(name) || !isText(email) || !isText(password)) {
     throw createHttpError("Name, email, and password are required", 400);
   }
 
@@ -57,7 +61,7 @@ export const register = asyncHandler(async (req, res) => {
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
+  if (!isText(email) || !isText(password)) {
     throw createHttpError("Email and password are required", 400);
   }
 
@@ -99,11 +103,10 @@ export const getMe = asyncHandler(async (req, res) => {
  */
 export const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
-  if (typeof email !== "string" || !email.trim()) {
+  if (!isText(email) || !email.trim()) {
     throw createHttpError("Email is required", 400);
   }
-  if (!canSendEmail()) {
-    console.error("Password reset needs RESEND_API_KEY and EMAIL_FROM to be set");
+  if (!(await canSendEmail())) {
     throw createHttpError("We can’t send emails right now. Try again later.", 503);
   }
 
@@ -168,7 +171,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   const user = await User.findOneAndUpdate(
     { resetTokenHash: hashResetToken(token), resetExpiresAt: { $gt: new Date() } },
     { $unset: { resetTokenHash: 1, resetExpiresAt: 1, resetRequestedAt: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!user) {
     throw createHttpError("This link has expired or was already used. Ask for a new one.", 400);
@@ -178,6 +181,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   // Tokens count in whole seconds, so round down or the new one would be too old.
   user.passwordChangedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
   await user.save();
+  clearSignInLimit(req, user.email);
 
   res.status(200).json({
     success: true,

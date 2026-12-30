@@ -81,7 +81,7 @@ export const saveResume = asyncHandler(async (req, res) => {
     const updated = await Resume.findOneAndUpdate(
       force ? key : { ...key, rev },
       { $set: fields, $inc: { rev: 1 } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
     if (updated) {
       res.status(200).json({ success: true, data: formatResume(updated) });
